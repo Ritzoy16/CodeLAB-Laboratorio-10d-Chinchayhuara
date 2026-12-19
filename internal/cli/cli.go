@@ -76,6 +76,13 @@ func Ejecutar(args []string, salida, errores io.Writer) int {
 	imprimirPromedios(salida, desviaciones)
 	imprimirDesviaciones(salida, desviaciones)
 
+	recta, err := regresion.CalcularRecta(desviaciones)
+	if err != nil {
+		fmt.Fprintf(errores, "error: %v\n", err)
+		return CodigoErrorDatos
+	}
+	imprimirParametros(salida, recta)
+
 	return CodigoOK
 }
 
@@ -172,4 +179,26 @@ func imprimirDesviaciones(salida io.Writer, dv regresion.Desviaciones) {
 
 	fmt.Fprintf(salida, "  Σ(X-X̄)(Y-Ȳ) = %s\n", regresion.FormatearNumero(dv.SumaProductos))
 	fmt.Fprintf(salida, "  Σ(X-X̄)² = %s\n", regresion.FormatearNumero(dv.SumaCuadradosX))
+}
+
+func imprimirParametros(salida io.Writer, recta regresion.Recta) {
+	fmt.Fprintln(salida, "\nPaso 2: pendiente (β₁)")
+	fmt.Fprintf(salida, "  β₁ = %s\n", regresion.FormatearNumero(recta.Pendiente))
+	fmt.Fprintf(salida, "  %s\n", regresion.InterpretarPendiente(recta.Pendiente))
+
+	fmt.Fprintln(salida, "\nPaso 3: intercepto (β₀)")
+	fmt.Fprintf(salida, "  β₀ = %s\n", regresion.FormatearNumero(recta.Intercepto))
+	fmt.Fprintf(salida, "  %s\n", regresion.InterpretarIntercepto(recta.Intercepto))
+
+	fmt.Fprintln(salida, "\nRecta de ajuste:")
+	fmt.Fprintf(salida, "  %s\n", formatearRecta(recta))
+}
+
+// formatearRecta escribe Ŷ = β₀ + β₁·X cuidando el signo de la pendiente.
+func formatearRecta(recta regresion.Recta) string {
+	intercepto := regresion.FormatearNumero(recta.Intercepto)
+	if recta.Pendiente < 0 {
+		return fmt.Sprintf("Ŷ = %s - %s·X", intercepto, regresion.FormatearNumero(-recta.Pendiente))
+	}
+	return fmt.Sprintf("Ŷ = %s + %s·X", intercepto, regresion.FormatearNumero(recta.Pendiente))
 }
