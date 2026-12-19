@@ -97,6 +97,8 @@ func Ejecutar(args []string, salida, errores io.Writer) int {
 	predicciones := regresion.Evaluar(recta, datos)
 	imprimirPredicciones(salida, predicciones)
 
+	imprimirMetricas(salida, regresion.CalcularMetricas(recta, datos))
+
 	if len(valoresPredecir) > 0 {
 		imprimirNuevasPredicciones(salida, recta, valoresPredecir)
 	}
@@ -241,6 +243,18 @@ func imprimirPredicciones(salida io.Writer, predicciones []regresion.Prediccion)
 
 	fmt.Fprintf(salida, "  Σ(Y-Ŷ) = %s\n", regresion.FormatearNumero(regresion.SumaErrores(predicciones)))
 	fmt.Fprintf(salida, "  SCE = Σ(Y-Ŷ)² = %s\n", regresion.FormatearNumero(regresion.SumaErroresCuadraticos(predicciones)))
+}
+
+func imprimirMetricas(salida io.Writer, metricas regresion.MetricasAjuste) {
+	fmt.Fprintln(salida, "\nCoeficiente de determinación")
+	fmt.Fprintf(salida, "  SCE = %s\n", regresion.FormatearNumero(metricas.SCE))
+	fmt.Fprintf(salida, "  SCT = %s\n", regresion.FormatearNumero(metricas.SCT))
+	if !metricas.R2Definido {
+		fmt.Fprintf(salida, "  %s\n", regresion.MensajeR2NoDefinido)
+		return
+	}
+	fmt.Fprintf(salida, "  R² = %s\n", regresion.FormatearNumero(metricas.R2))
+	fmt.Fprintf(salida, "  %s\n", regresion.InterpretarR2(metricas.R2))
 }
 
 func imprimirNuevasPredicciones(salida io.Writer, recta regresion.Recta, valores []float64) {
