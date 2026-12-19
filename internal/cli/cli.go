@@ -31,6 +31,7 @@ Opciones:
   -i, --input <archivo>   Archivo CSV con cabecera "horas,nota"
       --x <a,b,c>         Valores de X separados por comas (entrada por CLI)
       --y <a,b,c>         Valores de Y separados por comas (entrada por CLI)
+  -p, --predict <v,...>   Predice Ŷ para uno o más valores de X separados por comas
   -h, --help              Muestra esta ayuda
 `
 
@@ -60,6 +61,16 @@ func Ejecutar(args []string, salida, errores io.Writer) int {
 		return CodigoErrorUso
 	}
 
+	var valoresPredecir []float64
+	if strings.TrimSpace(cfg.predict) != "" {
+		valores, err := entrada.ParsearLista(cfg.predict, "--predict")
+		if err != nil {
+			fmt.Fprintf(errores, "error: %v\n\n", err)
+			return CodigoErrorUso
+		}
+		valoresPredecir = valores
+	}
+
 	datos, err := cargarDatos(cfg)
 	if err != nil {
 		fmt.Fprintf(errores, "error: %v\n", err)
@@ -83,6 +94,13 @@ func Ejecutar(args []string, salida, errores io.Writer) int {
 	}
 	imprimirParametros(salida, recta)
 
+	predicciones := regresion.Evaluar(recta, datos)
+	imprimirPredicciones(salida, predicciones)
+
+	if len(valoresPredecir) > 0 {
+		imprimirNuevasPredicciones(salida, recta, valoresPredecir)
+	}
+
 	return CodigoOK
 }
 
@@ -99,6 +117,8 @@ func parsearOpciones(args []string, errores io.Writer) (configuracion, bool, err
 	fs.StringVar(&cfg.input, "i", "", "alias de --input")
 	fs.StringVar(&cfg.x, "x", "", "valores de X separados por comas")
 	fs.StringVar(&cfg.y, "y", "", "valores de Y separados por comas")
+	fs.StringVar(&cfg.predict, "predict", "", "valores de X a predecir, separados por comas")
+	fs.StringVar(&cfg.predict, "p", "", "alias de --predict")
 	fs.BoolVar(&ayuda, "help", false, "muestra la ayuda")
 	fs.BoolVar(&ayuda, "h", false, "alias de --help")
 
@@ -201,4 +221,33 @@ func formatearRecta(recta regresion.Recta) string {
 		return fmt.Sprintf("Ŷ = %s - %s·X", intercepto, regresion.FormatearNumero(-recta.Pendiente))
 	}
 	return fmt.Sprintf("Ŷ = %s + %s·X", intercepto, regresion.FormatearNumero(recta.Pendiente))
+}
+
+func imprimirPredicciones(salida io.Writer, predicciones []regresion.Prediccion) {
+	fmt.Fprintln(salida, "\nPaso 4: predicciones y errores")
+
+	filas := make([][]string, 0, len(predicciones))
+	for i, p := range predicciones {
+		filas = append(filas, []string{
+			strconv.Itoa(i + 1),
+			regresion.FormatearNumero(p.X),
+			regresion.FormatearNumero(p.Y),
+			regresion.FormatearNumero(p.YEstimada),
+			regresion.FormatearNumero(p.Error),
+			regresion.FormatearNumero(p.ErrorCuadrado),
+		})
+	}
+	escribirTabla(salida, []string{"#", "X", "Y", "Ŷ", "Y-Ŷ", "(Y-Ŷ)²"}, filas)
+
+	fmt.Fprintf(salida, "  Σ(Y-Ŷ) = %s\n", regresion.FormatearNumero(regresion.SumaErrores(predicciones)))
+	fmt.Fprintf(salida, "  SCE = Σ(Y-Ŷ)² = %s\n", regresion.FormatearNumero(regresion.SumaErroresCuadraticos(predicciones)))
+}
+
+func imprimirNuevasPredicciones(salida io.Writer, recta regresion.Recta, valores []float64) {
+	fmt.Fprintln(salida, "\nPredicción para nuevos valores:")
+	for _, x := range valores {
+		fmt.Fprintf(salida, "  Para X = %s: Ŷ = %s\n",
+			regresion.FormatearNumero(x),
+			regresion.FormatearNumero(recta.Predecir(x)))
+	}
 }
