@@ -1,8 +1,7 @@
 # Regresión lineal por MCO — CLI en Go con BDD
 
 Aplicación de línea de comandos escrita en **Go** que calcula, de forma
-determinista y auditable, una **regresión lineal por mínimos cuadrados
-ordinarios (MCO)** sobre pares `(horas de estudio, nota)`.
+determinista y auditable, una **regresión lineal por mínimos cuadrados ordinarios** (MCO) sobre pares `(horas de estudio, nota)`.
 
 El programa muestra el ajuste paso a paso: datos cargados, promedios,
 tabla de desviaciones, pendiente β₁ e intercepto β₀ con sus
@@ -129,6 +128,10 @@ Se puede ingresar los pares `(horas, nota)` de dos formas:
 
 # 3) Predicción de un valor nuevo
 ./bin/regresion --input ejemplos/estudiantes.csv --predict 5
+
+# 4) Predicción con lista manual
+./bin/regresion --x 1,2,3,4 --y 3,5,6,10 --predict 5
+
 ```
 
 Salida del primer ejemplo:
