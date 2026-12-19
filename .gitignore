@@ -1,0 +1,8 @@
+# Binarios compilados
+bin/
+*.exe
+
+# Artefactos de pruebas y cobertura
+*.test
+*.out
+coverage.out
