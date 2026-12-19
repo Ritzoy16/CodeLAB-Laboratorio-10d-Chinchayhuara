@@ -20,6 +20,7 @@ import (
 // declaradas en cada registrarHUxx viven solo durante ese escenario.
 func inicializarEscenario(ctx *godog.ScenarioContext) {
 	registrarHU01(ctx)
+	registrarHU02(ctx)
 }
 
 // datosCanonicos devuelve el conjunto X = [1, 2, 3, 4], Y = [3, 5, 6, 10]

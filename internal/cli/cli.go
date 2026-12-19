@@ -71,6 +71,11 @@ func Ejecutar(args []string, salida, errores io.Writer) int {
 	}
 
 	imprimirDatos(salida, datos)
+
+	desviaciones := regresion.CalcularDesviaciones(datos)
+	imprimirPromedios(salida, desviaciones)
+	imprimirDesviaciones(salida, desviaciones)
+
 	return CodigoOK
 }
 
@@ -138,4 +143,33 @@ func imprimirDatos(salida io.Writer, datos regresion.ConjuntoDatos) {
 		})
 	}
 	escribirTabla(salida, []string{"#", "horas", "nota"}, filas)
+}
+
+func imprimirPromedios(salida io.Writer, dv regresion.Desviaciones) {
+	fmt.Fprintln(salida, "\nPaso 1: promedios")
+	fmt.Fprintf(salida, "  X̄ = %s\n", regresion.FormatearNumero(dv.Xbarra))
+	fmt.Fprintf(salida, "  Ȳ = %s\n", regresion.FormatearNumero(dv.Ybarra))
+}
+
+func imprimirDesviaciones(salida io.Writer, dv regresion.Desviaciones) {
+	fmt.Fprintln(salida, "\nPaso 1: tabla de desviaciones")
+
+	filas := make([][]string, 0, len(dv.Filas))
+	for i, f := range dv.Filas {
+		filas = append(filas, []string{
+			strconv.Itoa(i + 1),
+			regresion.FormatearNumero(f.X),
+			regresion.FormatearNumero(f.Y),
+			regresion.FormatearNumero(f.DX),
+			regresion.FormatearNumero(f.DY),
+			regresion.FormatearNumero(f.Producto),
+			regresion.FormatearNumero(f.CuadradoX),
+		})
+	}
+	escribirTabla(salida,
+		[]string{"#", "X", "Y", "X-X̄", "Y-Ȳ", "(X-X̄)(Y-Ȳ)", "(X-X̄)²"},
+		filas)
+
+	fmt.Fprintf(salida, "  Σ(X-X̄)(Y-Ȳ) = %s\n", regresion.FormatearNumero(dv.SumaProductos))
+	fmt.Fprintf(salida, "  Σ(X-X̄)² = %s\n", regresion.FormatearNumero(dv.SumaCuadradosX))
 }
